@@ -133,7 +133,7 @@ main{position:relative}
 .prism__f--3{transform:rotateY(240deg) translateZ(var(--tz))}
 .prism__cap{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:2/1.732;background:linear-gradient(150deg,#f3ecdd,#c9b183 48%,#846a45);clip-path:polygon(50% 0,100% 100%,0 100%);transform-style:preserve-3d;backface-visibility:visible}
 .prism__cap::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.55),rgba(255,255,255,.05) 46%,transparent 62%);clip-path:polygon(50% 0,100% 100%,0 100%)}
-.prism__cap--top{transform:translateY(calc(var(--pw,200px) * -.433)) translateZ(calc(var(--pw,200px) * .1443)) rotateX(90deg)}
+.prism__cap--top{transform:translateY(calc(var(--pw,200px) * -.433)) translateZ(calc(var(--pw,200px) * -.1443)) rotateX(90deg)}
 .prism__cap--bottom{transform:translateY(calc(var(--ph,300px) - var(--pw,200px) * .433)) translateZ(calc(var(--pw,200px) * .1443)) rotateX(-90deg);background:linear-gradient(150deg,#6d5738,#2f261a)}
 .prism__glow{position:absolute;left:50%;bottom:-26px;width:70%;height:30px;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(168,131,78,.4),transparent 70%);filter:blur(7px);pointer-events:none}
 .prism__tag{position:absolute;right:-14px;top:8%;font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--brass);writing-mode:vertical-rl;opacity:.8}
@@ -328,6 +328,8 @@ main{position:relative}
 }
 
 /* ---------- page transitions：每屏一种进入方式 ---------- */
+/* 旧屏留在原位不退出，新屏用不同方式盖上来；滚到位后内容一定完整。 */
+html.fold-on:not(.no-snap){scroll-snap-type:y mandatory}
 html.fold-on main{position:relative}
 html.fold-on .panel{
   position:sticky;
@@ -336,46 +338,43 @@ html.fold-on .panel{
   min-height:100svh;
   transform-origin:50% 50%;
   backface-visibility:hidden;
-  will-change:clip-path,transform,opacity;
+  will-change:transform,opacity;
 }
-/* 00 封面：不动 */
 html.fold-on .panel[data-trans="none"]{transform:none}
 /* 01 关于：从下推入 */
 html.fold-on .panel[data-trans="up"]{
-  transform:translateY(calc((1 - var(--q,1)) * 16%));
+  transform:translateY(calc((1 - var(--q,1)) * 18%));
 }
-/* 02 窗映香港：从左往右横擦 */
+/* 02 窗映香港：从右侧滑入 */
 html.fold-on .panel[data-trans="left"]{
-  clip-path:inset(0 calc(100% - var(--q,1) * 100%) 0 0);
+  transform:translateX(calc((1 - var(--q,1)) * 36%));
 }
-/* 03 共情回音谷：从中心圆形展开 */
+/* 03 共情回音谷：从下方推进 + 轻微放大 */
 html.fold-on .panel[data-trans="zoom"]{
-  clip-path:circle(calc(var(--q,1) * 78%) at 50% 50%);
-  transform:scale(calc(1 + (1 - var(--q,1)) * .08));
+  transform:translateY(calc((1 - var(--q,1)) * 24%)) scale(calc(1 + (1 - var(--q,1)) * .05));
 }
-/* 04 失控进化：从上往下垂直擦 */
+/* 04 失控进化：快速上推 */
 html.fold-on .panel[data-trans="wipe"]{
-  clip-path:inset(calc(100% - var(--q,1) * 100%) 0 0 0);
+  transform:translateY(calc((1 - var(--q,1)) * 34%));
 }
-/* 05 五感广场：像翻一页纸 */
+/* 05 五感广场：从中心放大 */
 html.fold-on .panel[data-trans="flip"]{
-  transform-origin:50% 100%;
-  transform:rotateX(calc((1 - var(--q,1)) * -30deg));
-  opacity:calc(.4 + .6 * var(--q,1));
+  transform:scale(calc(1 + (1 - var(--q,1)) * .08));
+  opacity:calc(.5 + .5 * var(--q,1));
 }
-/* 06 维意定制：从右往左擦 */
+/* 06 维意定制：从左侧滑入 */
 html.fold-on .panel[data-trans="left-rev"]{
-  clip-path:inset(0 0 0 calc(100% - var(--q,1) * 100%));
+  transform:translateX(calc((1 - var(--q,1)) * -36%));
 }
-/* 07 工具：上浮淡入 */
+/* 07 工具：上浮 */
 html.fold-on .panel[data-trans="fade"]{
   transform:translateY(calc((1 - var(--q,1)) * 20%));
-  opacity:calc(.2 + .8 * var(--q,1));
+  opacity:calc(.25 + .75 * var(--q,1));
 }
-/* 08 联系：慢一层 */
+/* 08 联系：慢缩放 */
 html.fold-on .panel[data-trans="fade-slow"]{
   transform:scale(calc(1 + (1 - var(--q,1)) * .05));
-  opacity:calc(.1 + .9 * var(--q,1));
+  opacity:calc(.15 + .85 * var(--q,1));
 }/* 顶部 1px 窗框高光线：转场时亮起 */
 html.fold-on .panel::before{
   content:"";
