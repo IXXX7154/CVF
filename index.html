@@ -92,8 +92,8 @@ img{display:block;max-width:100%}
 /* ---------- panels ---------- */
 main{position:relative}
 .panel{position:relative;min-height:100svh;scroll-snap-align:start;display:grid;place-items:center;overflow:hidden;padding:clamp(64px,9vh,110px) var(--pad)}
-.panel--paper{background:var(--paper);color:var(--ink);--line:rgba(20,20,15,.15)}
-.panel--night{background:var(--night);color:var(--paper)}
+.panel--paper{background:var(--paper);color:var(--ink);--line:rgba(20,20,15,.15);--bg:var(--paper)}
+.panel--night{background:var(--night);color:var(--paper);--bg:var(--night)}
 
 .grid-bg{position:absolute;inset:0;pointer-events:none;opacity:.5;
   background-image:linear-gradient(rgba(237,235,228,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(237,235,228,.055) 1px,transparent 1px);
@@ -131,6 +131,10 @@ main{position:relative}
 .prism__f--1{transform:rotateY(0deg) translateZ(var(--tz))}
 .prism__f--2{transform:rotateY(120deg) translateZ(var(--tz))}
 .prism__f--3{transform:rotateY(240deg) translateZ(var(--tz))}
+.prism__cap{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:2/1.732;background:linear-gradient(150deg,#f3ecdd,#c9b183 48%,#846a45);clip-path:polygon(50% 0,100% 100%,0 100%);transform-style:preserve-3d;backface-visibility:visible}
+.prism__cap::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.55),rgba(255,255,255,.05) 46%,transparent 62%);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.prism__cap--top{transform:translateY(calc(var(--pw,200px) * -.433)) translateZ(calc(var(--pw,200px) * .1443)) rotateX(90deg)}
+.prism__cap--bottom{transform:translateY(calc(var(--ph,300px) - var(--pw,200px) * .433)) translateZ(calc(var(--pw,200px) * .1443)) rotateX(-90deg);background:linear-gradient(150deg,#6d5738,#2f261a)}
 .prism__glow{position:absolute;left:50%;bottom:-26px;width:70%;height:30px;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(168,131,78,.4),transparent 70%);filter:blur(7px);pointer-events:none}
 .prism__tag{position:absolute;right:-14px;top:8%;font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--brass);writing-mode:vertical-rl;opacity:.8}
 .prism__hint{position:absolute;bottom:-34px;left:50%;transform:translateX(-50%);font-size:9.5px;letter-spacing:.2em;color:var(--fog);white-space:nowrap}
@@ -323,12 +327,8 @@ main{position:relative}
   .win__shut{display:none}
 }
 
-/* ---------- fold transition：窗扇翻页（sticky 堆叠，滚动连续驱动） ---------- */
-/* 只有 JS 判定为「桌面 + 精确指针 + 非 reduced-motion」时才挂 .fold-on，
-   移动端与减动效用户完全走原来的普通滚动，不受下面任何规则影响。 */
-html.fold-on main{
-  position:relative;
-}
+/* ---------- page transitions：每屏一种进入方式 ---------- */
+html.fold-on main{position:relative}
 html.fold-on .panel{
   position:sticky;
   top:0;
@@ -336,26 +336,47 @@ html.fold-on .panel{
   min-height:100svh;
   transform-origin:50% 50%;
   backface-visibility:hidden;
-  will-change:transform;
-  transform:
-    translateY(calc((1 - var(--q,1)) * 13% - var(--p,0) * 17%))
-    scale(calc(1 - var(--p,0) * .085))
-    rotate(calc(var(--p,0) * .5deg));
-  filter:brightness(calc(1 - var(--p,0) * .5)) saturate(calc(1 - var(--p,0) * .45));
-  transition:filter .08s linear;
+  will-change:clip-path,transform,opacity;
 }
-/* 堆叠时每块屏的顶边阴影，强化“一页压一页”的层次 */
-html.fold-on .panel::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:5;
-  pointer-events:none;
-  background:var(--foldVeil,var(--night));
-  opacity:calc(1 - var(--q,1));
-  box-shadow:inset 0 1px 0 rgba(168,131,78,.35);
+/* 00 封面：不动 */
+html.fold-on .panel[data-trans="none"]{transform:none}
+/* 01 关于：从下推入 */
+html.fold-on .panel[data-trans="up"]{
+  transform:translateY(calc((1 - var(--q,1)) * 16%));
 }
-/* 顶部 1px 窗框高光线：转场时亮起并横移 */
+/* 02 窗映香港：从左往右横擦 */
+html.fold-on .panel[data-trans="left"]{
+  clip-path:inset(0 calc(100% - var(--q,1) * 100%) 0 0);
+}
+/* 03 共情回音谷：从中心圆形展开 */
+html.fold-on .panel[data-trans="zoom"]{
+  clip-path:circle(calc(var(--q,1) * 78%) at 50% 50%);
+  transform:scale(calc(1 + (1 - var(--q,1)) * .08));
+}
+/* 04 失控进化：从上往下垂直擦 */
+html.fold-on .panel[data-trans="wipe"]{
+  clip-path:inset(calc(100% - var(--q,1) * 100%) 0 0 0);
+}
+/* 05 五感广场：像翻一页纸 */
+html.fold-on .panel[data-trans="flip"]{
+  transform-origin:50% 100%;
+  transform:rotateX(calc((1 - var(--q,1)) * -30deg));
+  opacity:calc(.4 + .6 * var(--q,1));
+}
+/* 06 维意定制：从右往左擦 */
+html.fold-on .panel[data-trans="left-rev"]{
+  clip-path:inset(0 0 0 calc(100% - var(--q,1) * 100%));
+}
+/* 07 工具：上浮淡入 */
+html.fold-on .panel[data-trans="fade"]{
+  transform:translateY(calc((1 - var(--q,1)) * 20%));
+  opacity:calc(.2 + .8 * var(--q,1));
+}
+/* 08 联系：慢一层 */
+html.fold-on .panel[data-trans="fade-slow"]{
+  transform:scale(calc(1 + (1 - var(--q,1)) * .05));
+  opacity:calc(.1 + .9 * var(--q,1));
+}/* 顶部 1px 窗框高光线：转场时亮起 */
 html.fold-on .panel::before{
   content:"";
   position:absolute;
@@ -368,16 +389,6 @@ html.fold-on .panel::before{
   background:linear-gradient(90deg,transparent 0%,var(--brass) 22%,var(--brass) 78%,transparent 100%);
   opacity:calc(var(--glow,0) * .9);
   box-shadow:0 0 16px rgba(168,131,78,.5);
-}
-/* 下一屏的遮罩：随进入进度 q 淡出 */
-html.fold-on .panel::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:5;
-  pointer-events:none;
-  background:var(--foldVeil,var(--night));
-  opacity:calc(1 - var(--q,1));
 }
 html.fold-on .panel--paper{--foldVeil:var(--paper)}
 html.fold-on .panel--night{--foldVeil:var(--night)}
@@ -412,7 +423,7 @@ html.fold-on .panel--night{--foldVeil:var(--night)}
 <main id="main">
 
   <!-- 00 HERO -->
-  <section class="panel panel--night hero" id="s0" data-rv-root data-title="封面">
+  <section class="panel panel--night hero" id="s0" data-trans="none" data-rv-root data-title="封面">
     <div class="grid-bg"></div>
     <div class="hero__inner">
       <div class="hero__copy">
@@ -431,6 +442,8 @@ html.fold-on .panel--night{--foldVeil:var(--night)}
           <div class="prism__f prism__f--1"><img src="assets/hk-win-01.webp" alt="磨砂玻璃窗景" draggable="false"></div>
           <div class="prism__f prism__f--2"><img src="assets/hk-win-04.webp" alt="彩色玻璃窗景" draggable="false"></div>
           <div class="prism__f prism__f--3"><img src="assets/hk-win-07.webp" alt="夜景窗景" draggable="false"></div>
+          <div class="prism__cap prism__cap--top"></div>
+          <div class="prism__cap prism__cap--bottom"></div>
           <div class="prism__glow"></div>
           <span class="prism__tag">THREE FACES / ONE CITY</span>
         </div>
@@ -441,7 +454,7 @@ html.fold-on .panel--night{--foldVeil:var(--night)}
   </section>
 
   <!-- 01 ABOUT -->
-  <section class="panel panel--paper" id="s1" data-title="关于">
+  <section class="panel panel--paper" id="s1" data-trans="up" data-title="关于">
     <div class="grid-bg"></div>
     <div class="about">
       <div class="shead">
@@ -467,7 +480,7 @@ html.fold-on .panel--night{--foldVeil:var(--night)}
   </section>
 
   <!-- 02 WINDOWING HONG KONG -->
-  <section class="panel panel--paper proj-panel" id="s2" data-title="窗映香港">
+  <section class="panel panel--paper proj-panel" id="s2" data-trans="left" data-title="窗映香港">
     <div class="grid-bg"></div>
     <div class="proj">
       <div class="proj__info">
@@ -496,7 +509,7 @@ html.fold-on .panel--night{--foldVeil:var(--night)}
   </section>
 
   <!-- 03 ECHO -->
-  <section class="panel panel--paper proj-panel" id="s3" data-title="共情回音谷">
+  <section class="panel panel--paper proj-panel" id="s3" data-trans="zoom" data-title="共情回音谷">
     <div class="grid-bg"></div>
     <div class="proj">
       <div class="proj__info">
@@ -524,7 +537,7 @@ html.fold-on .panel--night{--foldVeil:var(--night)}
   </section>
 
   <!-- 04 EVOLUTION -->
-  <section class="panel panel--paper proj-panel" id="s4" data-title="失控进化">
+  <section class="panel panel--paper proj-panel" id="s4" data-trans="wipe" data-title="失控进化">
     <div class="grid-bg"></div>
     <div class="proj">
       <div class="proj__info">
@@ -552,7 +565,7 @@ html.fold-on .panel--night{--foldVeil:var(--night)}
   </section>
 
   <!-- 05 PLAZA -->
-  <section class="panel panel--paper proj-panel" id="s5" data-title="五感广场">
+  <section class="panel panel--paper proj-panel" id="s5" data-trans="flip" data-title="五感广场">
     <div class="grid-bg"></div>
     <div class="proj">
       <div class="proj__info">
@@ -580,7 +593,7 @@ html.fold-on .panel--night{--foldVeil:var(--night)}
   </section>
 
   <!-- 06 WEIYI -->
-  <section class="panel panel--paper proj-panel" id="s6" data-title="维意定制">
+  <section class="panel panel--paper proj-panel" id="s6" data-trans="left-rev" data-title="维意定制">
     <div class="grid-bg"></div>
     <div class="proj">
       <div class="proj__info">
@@ -608,7 +621,7 @@ html.fold-on .panel--night{--foldVeil:var(--night)}
   </section>
 
   <!-- 07 SKILLS -->
-  <section class="panel panel--night" id="s7" data-title="工具">
+  <section class="panel panel--night" id="s7" data-trans="fade" data-title="工具">
     <div class="grid-bg"></div>
     <div class="skills">
       <div class="shead">
@@ -629,7 +642,7 @@ html.fold-on .panel--night{--foldVeil:var(--night)}
   </section>
 
   <!-- 08 CONTACT -->
-  <section class="panel panel--night" id="s8" data-title="联系">
+  <section class="panel panel--night" id="s8" data-trans="fade-slow" data-title="联系">
     <div class="grid-bg"></div>
     <div class="contact">
       <div>
@@ -769,6 +782,8 @@ if(prism){
   var rotY=-60,rotX=-6,tRotY=-60,tRotX=-6,vel=0,drag=false,lastX=0,lastY=0,auto=0;
   var tz=prism.offsetWidth/2/Math.sqrt(3);
   prism.style.setProperty('--tz',tz+'px');
+  prism.style.setProperty('--pw',prism.offsetWidth+'px');
+  prism.style.setProperty('--ph',prism.offsetHeight+'px');
   function apply(){prism.style.transform='rotateX('+rotX+'deg) rotateY('+rotY+'deg)'}
   if(!reduce){
     (function spin(){
@@ -800,6 +815,8 @@ if(prism){
   window.addEventListener('resize',function(){
     tz=prism.offsetWidth/2/Math.sqrt(3);
     prism.style.setProperty('--tz',tz+'px');
+    prism.style.setProperty('--pw',prism.offsetWidth+'px');
+    prism.style.setProperty('--ph',prism.offsetHeight+'px');
   });
 }
 
@@ -919,9 +936,10 @@ function foldTick(){
     var p=clamp((y-top)/span,0,1);
     if(i===panels.length-1)p=0;        /* 最后一屏不退出 */
     var q=(i===0)?1:prev;              /* 进入进度＝上一屏的翻页进度 */
+    var q2=Math.min(1,q*2.35);         /* 进入更快：上一屏过半，本屏内容就完整 */
     el.style.setProperty('--p',p.toFixed(4));
-    el.style.setProperty('--q',q.toFixed(4));
-    el.style.setProperty('--glow',Math.max(p,1-q).toFixed(4));
+    el.style.setProperty('--q',q2.toFixed(4));
+    el.style.setProperty('--glow',Math.max(p,1-q2).toFixed(4));
     prev=p;
   }
   var max=foldMax;
